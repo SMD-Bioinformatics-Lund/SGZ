@@ -16,7 +16,7 @@ The script checks gnomAD exome (gnomAD_AF) and genome (gnomADg_AF)
 frequencies. If both are available, the highest frequency is used.
 Multiple values separated by '&' are handled by taking the maximum.
 
-Usage: python filter_gnomad.py \
+Usage: python filter_VCF_preTMB.py \
     -f input.vcf \
     -o filtered.vcf \
     --max_freq 0.001 \
