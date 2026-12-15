@@ -14,7 +14,7 @@ The original script fmiSGZ.py was developped by SGZ https://github.com/SMD-Bioin
 ### - **VCF** |
 The final.filtered vcf (from snv_annotate) of the Somatic Panel Pipeline is processed as follow:
 
-   1) EXTRACTION of variants for the caller of choice (TNscope, VARDICT..)
+   1) EXTRACTION of variants for the caller of choice (tnscope|vardict)
    2) FILTERING to:
         - keep variants only in the coding regions of the genes of interest (corresponding to exons probe, coding, no X or Y chromosomes)
         - remove variants:
@@ -38,27 +38,27 @@ The tumor purity is also required.
   1-VCF  
                   <sample>.final.filtered.vcf
                         ↓ 
-                        ↓ [extraction of 1 caller variants]
+                        ↓ [extraction of 1 caller variants in process TMB_EXTRACT_VARIANTS]
                         ↓
             <sample>.final.filtered_<caller>.vcf
                         ↓ 
-                        ↓ [bedtools intersect] using appropriate panel bed file 
+                        ↓ [bedtools intersect] using appropriate panel bed file in process TMB_FILTER_REGIONS
                         ↓
             <sample>.final.filtered_<caller>.pool1_coding.vcf
                         ↓
-                        ↓ [filter_VCF_preTMB.py]
+                        ↓ [filter_VCF_preTMB.py in process TMB_FILTER_VARIANTS]
                         ↓  (gnomAD AF < 0.001 & no "FAIL*,*PON*,WARN_MQ,Q10,GERMLINE*,p8,pSTD,WARN_LOW_TCOV,*HOMOPOLYMER*,NM5.25,WARN_STRANDBIAS,t_lod_fstar,triallelic_site")
                         ↓
             <sample>.final.filtered_vardict.pool1_coding_filtTMB.vcf
                         ↓  
-                        ↓ [3_vcf_to_mutations.py]
+                        ↓ [3_vcf_to_mutations.py in process TMB_CONVERT_VCF]
                         ↓
             <sample>_*_mut_aggr.full.txt
 
 
 2 - cnvkit segments (.full.cns) + purity value
             ↓
-            ↓ [cnvkit_to_cna_model.py]
+            ↓ [cnvkit_to_cna_model.py in process TMB_CONVERT_CNVKIT_SEGMENTS]
             ↓
       <sample>.cna.call.txt
 
@@ -67,7 +67,7 @@ The tumor purity is also required.
 
          <sample>_*_mut_aggr.full.txt + <sample>.cna.call.txt
                                          ↓ 
-                                         ↓ [fmiSGZ_v2.py]
+                                         ↓ [fmiSGZ_v2.py in process TMB_CALCULATION]
                                          ↓
                   <sample>.fmi.sgz.txt / .fmi.sgz.full.txt / .tmb.txt
 ```
@@ -94,6 +94,11 @@ singularity exec -B /fs1 $BEDTOOLS_SIF \
         -a ${vcf_extracted_variants} \
         -b ${params.tmb_regions} \
         > ${prefix}.final.filtered_${params.extraction_type}_pool1coding.vcf
+```
+```
+# GMSHem samples: see below in the panel size section, to see how the bed file for coding regions, excluding X,Y is created.
+HemGenePanelV1-1_TE-92467229_RUNX1-introns_0p04X_TE-97551470_hg38_nochr_sorted_noCNVprobes_coding_merge_noXY.bed
+
 ```
 ### 3 -  filter_VCF_preTMB.py
 ```
