@@ -56,7 +56,7 @@ The tumor purity is also required.
             <sample>_*_mut_aggr.full.txt
 
 
-2 - cnvkit segments (.full.cns) + purity value
+2 - cnvkit segments (.full.call.cns) + purity value (default at 0.5)
             ↓
             ↓ [cnvkit_to_cna_model.py in process TMB_CONVERT_CNVKIT_SEGMENTS]
             ↓
@@ -78,22 +78,23 @@ The tumor purity is also required.
 Use of the 8th column of the vcf where the caller is indicated
 
 The caller to be used for variants extraction is specified in the config file under params.extraction_type. All variants called by the selected variants are extracted.
+params.tmb_caller = tnscope or vardict
 ```
-awk -v pattern="${params.extraction_type}" '/^#/ || $8 ~ "^[^;]*" pattern "[^;]*"' "${vcf}" \
-            > "${prefix}.final.filtered_${params.extraction_type}.vcf"
+awk -v pattern="${params.tmb_caller}" '/^#/ || $8 ~ "variant_callers=([^|;]*\\|)?" pattern "(\\|[^|;]*)?;"' "${vcf}" \
+            > "${prefix}.final.filtered_${params.tmb_caller}.vcf"
 ```
 ### 2 - bedtools intersect
 Following the method of the FoundationOne, we filter the variants for the coding regions of pool1 (exons of interest). Of note, vcf_to_mutations.py also filters variants based on the selection of the respective protein_coding transcripts
 ```
 # Example for solid samples
 
-BED_POOL1="/fs1/resources/ref/hg38/bed/twist-st/pool1_padded20bp.coding.sort.merge.bed"
+params.tmb_regions="/fs1/resources/ref/hg38/solid/tmb/pool1_probes.solid.sorted.coding.merge.noXY.bed""
 BEDTOOLS_SIF="/fs1/resources/containers/bedtools-2.31.1.sif"
 singularity exec -B /fs1 $BEDTOOLS_SIF \
         bedtools intersect -header -u \
         -a ${vcf_extracted_variants} \
         -b ${params.tmb_regions} \
-        > ${prefix}.final.filtered_${params.extraction_type}_pool1coding.vcf
+        > ${prefix}.final.filtered_${params.tmb_caller}_coding.vcf
 ```
 ```
 # GMSHem samples: see below in the panel size section, to see how the bed file for coding regions, excluding X,Y is created.
@@ -124,7 +125,7 @@ singularity exec -B /fs1 "${PYTHON_SIF}" python3 "${SCRIPT}" \
         "$file" \
         --min-vaf 0.05 \
         --sample "$sampleID" \
-        --output "${OUTPUT_DIR}/${sampleID}_pool1_filtTMB_mut_aggr.full.txt"
+        --output "${OUTPUT_DIR}/${sampleID}_mut_aggr.full.txt"
 ```
 
 ## Processing the CNV segments
